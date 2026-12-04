@@ -7,8 +7,14 @@ on:
     branches: [main]
   merge_group:
 
+concurrency:
+  group: coverage-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
+
+permissions: {}
 
 jobs:
   coverage:
@@ -17,21 +23,24 @@ jobs:
     env:
       RUSTFLAGS: ""
     permissions:
-      pull-requests: write
-      actions: read
+      contents: read # Check out the repository for coverage.
+      pull-requests: write # Post the CI report on the pull request.
+      actions: read # Download the baseline artifact.
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain (stable)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
+        run: |
+          rustup toolchain install stable --profile minimal --component llvm-tools-preview
+          rustup override set stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@cargo-llvm-cov
+        uses: taiki-e/install-action@7f60478a76e87e26fbcc019c77e80d9ec7efbbef # cargo-llvm-cov
 
       - name: Run coverage
         run: |
@@ -46,7 +55,7 @@ jobs:
 
       - name: Upload coverage baseline artifact
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-baseline
           path: lcov.json
@@ -58,7 +67,7 @@ jobs:
       - name: Download coverage baseline
         if: github.event_name == 'pull_request'
         id: baseline
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           name: coverage-baseline
           branch: ${{ github.base_ref }}
@@ -170,7 +179,7 @@ jobs:
 
       - name: Post coverage comment on PR
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: coverage
           message: ${{ steps.coverage.outputs.comment_body }}
@@ -178,7 +187,7 @@ jobs:
 
       - name: Upload coverage artifact (PR run, for debugging)
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-pr-${{ github.event.pull_request.number }}
           path: lcov.json

@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
 
-permissions:
-  actions: read
-  contents: write
+permissions: {}
 
 concurrency:
   group: android-main-release-${{ github.sha }}
@@ -15,6 +13,9 @@ concurrency:
 jobs:
   publish:
     name: Sign and publish merge APK
+    permissions:
+      actions: read # Retrieve the verified merge-group artifact.
+      contents: write # Publish the signed APK as a release.
     runs-on: ubuntu-latest
     steps:
       - name: Find successful merge-group CI run
@@ -55,7 +56,7 @@ jobs:
 
       - name: Download exact merge-group APK artifact
         if: steps.merge-run.outputs.found == 'true'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: phonopaper-android-merge-group-apk
           path: downloaded-apk
@@ -64,7 +65,7 @@ jobs:
 
       - name: Set up Android SDK
         if: steps.merge-run.outputs.found == 'true'
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: platform-tools build-tools;37.0.0
           log-accepted-android-sdk-licenses: false
